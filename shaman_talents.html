@@ -194,10 +194,14 @@ function canRank(treeId, row, col) {
     return r < row ? s + ranks[k] : s;
   }, 0);
   if (row > 1 && spentInPrev < (row - 1) * 5) return false;
-  const tal = trees[treeId].talents.find(x => x[0] === row && x[1] === col);
-  if (tal[5]) {
-    const prereq = trees[treeId].talents.find(x => cleanName(x[2]) === cleanName(tal[5]));
-    if (!prereq || (ranks[getKey(treeId, prereq[0], prereq[1])] || 0) < prereq[3]) return false;
+
+  const thisTal = trees[treeId].talents.find(x => x[0] === row && x[1] === col);
+  if (!thisTal) return false;
+
+  // Talents that list this one in their [5] must be fully ranked first
+  const gates = trees[treeId].talents.filter(x => x[5] && cleanName(x[5]) === cleanName(thisTal[2]));
+  for (const g of gates) {
+    if ((ranks[getKey(treeId, g[0], g[1])] || 0) < g[3]) return false;
   }
   return true;
 }
@@ -205,8 +209,6 @@ function canRank(treeId, row, col) {
 function canRemove(treeId, row, col) {
   const cur = ranks[getKey(treeId, row, col)] || 0;
   if (cur === 0) return false;
-  // Simple check: don't allow removal if something later depends on the points
-  // (full dependency walk omitted for brevity; your existing logic can stay)
   return true;
 }
 
