@@ -209,6 +209,32 @@ function canRank(treeId, row, col) {
 function canRemove(treeId, row, col) {
   const cur = ranks[getKey(treeId, row, col)] || 0;
   if (cur === 0) return false;
+
+  const thisTal = trees[treeId].talents.find(x => x[0] === row && x[1] === col);
+  if (!thisTal) return false;
+
+  // Block removal if any talent that this one gates currently has points
+  const gated = trees[treeId].talents.filter(x => x[5] && cleanName(x[5]) === cleanName(thisTal[2]));
+  for (const g of gated) {
+    if ((ranks[getKey(treeId, g[0], g[1])] || 0) > 0) return false;
+  }
+
+  // Also block if the row-point requirement for later rows would be broken
+  const spentInThisAndLater = Object.keys(ranks).reduce((s, k) => {
+    if (!k.startsWith(treeId + "-")) return s;
+    const r = +k.split("-")[1];
+    return r >= row ? s + ranks[k] : s;
+  }, 0);
+  if (spentInThisAndLater - 1 < (row) * 5) {
+    // Check whether any talent in a later row is ranked
+    const laterRanked = Object.keys(ranks).some(k => {
+      if (!k.startsWith(treeId + "-")) return false;
+      const r = +k.split("-")[1];
+      return r > row && ranks[k] > 0;
+    });
+    if (laterRanked) return false;
+  }
+
   return true;
 }
 
